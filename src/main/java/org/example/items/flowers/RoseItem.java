@@ -6,13 +6,15 @@ import org.example.items.Item;
 import org.example.types.ItemId;
 
 public class RoseItem extends Item {
-	public RoseItem() {
-		super(ItemId.ROSE, "Rose", "surprisingly no thorns.", Emoji.fromUnicode("🌹"));
-	}
+  public RoseItem() {
+    super(ItemId.ROSE, "Rose", "surprisingly no thorns.", Emoji.fromUnicode("🌹"));
+  }
 
-	@Override
-	public boolean use(SlashCommandInteractionEvent event) {
-		event.reply(event.getUser().getAsMention() + "** has eaten " + this.getString(true) + "**").queue();
-		return true;
-	}
+  @Override
+  public boolean use(SlashCommandInteractionEvent event) {
+    event
+        .reply(event.getUser().getAsMention() + "** has eaten " + this.getString(true) + "**")
+        .queue();
+    return true;
+  }
 }
