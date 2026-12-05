@@ -7,13 +7,15 @@ import org.example.types.ItemId;
 
 public class CherryBlossomItem extends Item {
 
-	public CherryBlossomItem() {
-		super(ItemId.CHERRY_BLOSSOM, "Cherry Blossom", "very pretty.", Emoji.fromUnicode("🌸"));
-	}
+  public CherryBlossomItem() {
+    super(ItemId.CHERRY_BLOSSOM, "Cherry Blossom", "very pretty.", Emoji.fromUnicode("🌸"));
+  }
 
-	@Override
-	public boolean use(SlashCommandInteractionEvent event) {
-		event.reply(event.getUser().getAsMention() + "** has eaten " + this.getString(true) + "**").queue();
-		return true;
-	}
+  @Override
+  public boolean use(SlashCommandInteractionEvent event) {
+    event
+        .reply(event.getUser().getAsMention() + "** has eaten " + this.getString(true) + "**")
+        .queue();
+    return true;
+  }
 }

@@ -5,53 +5,52 @@ import net.dv8tion.jda.api.events.interaction.command.SlashCommandInteractionEve
 import org.example.types.ItemId;
 
 public abstract class Item {
-	private final ItemId itemId;
-	private final String id;
-	private final String name;
-	private final Emoji icon;
-	private final String description;
+  private final ItemId itemId;
+  private final String id;
+  private final String name;
+  private final Emoji icon;
+  private final String description;
 
-	protected Item(ItemId itemId, String name, String description, Emoji icon) {
-		this.itemId = itemId;
-		this.id = itemId.key();
-		this.name = name;
-		this.description = description;
-		this.icon = icon;
-	}
+  protected Item(ItemId itemId, String name, String description, Emoji icon) {
+    this.itemId = itemId;
+    this.id = itemId.key();
+    this.name = name;
+    this.description = description;
+    this.icon = icon;
+  }
 
-	abstract public boolean use(SlashCommandInteractionEvent event);
+  public abstract boolean use(SlashCommandInteractionEvent event);
 
-	public String getString() {
-		return getString(false);
-	}
+  public String getString() {
+    return getString(false);
+  }
 
-	public String getString(boolean reverse) {
-		if (reverse)
-			return "%s %s".formatted(name, getIcon());
-		return "%s %s".formatted(getIcon(), name);
-	}
+  public String getString(boolean reverse) {
+    if (reverse) return "%s %s".formatted(name, getIcon());
+    return "%s %s".formatted(getIcon(), name);
+  }
 
-	public String getName() {
-		return name;
-	}
+  public String getName() {
+    return name;
+  }
 
-	public String getDescription() {
-		return description;
-	}
+  public String getDescription() {
+    return description;
+  }
 
-	public Emoji getIconEmoji() {
-		return icon;
-	}
+  public Emoji getIconEmoji() {
+    return icon;
+  }
 
-	public String getIcon() {
-		return getIconEmoji().getFormatted();
-	}
+  public String getIcon() {
+    return getIconEmoji().getFormatted();
+  }
 
-	public ItemId getItemId() {
-		return itemId;
-	}
+  public ItemId getItemId() {
+    return itemId;
+  }
 
-	public String getId() {
-		return id;
-	}
+  public String getId() {
+    return id;
+  }
 }

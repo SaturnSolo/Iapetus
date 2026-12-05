@@ -5,12 +5,12 @@ import net.dv8tion.jda.api.events.interaction.command.SlashCommandInteractionEve
 import org.example.types.ItemId;
 
 public class SkullItem extends Item {
-	public SkullItem() {
-		super(ItemId.SKULL, "Skull", "Wow a decorative skull", Emoji.fromUnicode("💀"));
-	}
+  public SkullItem() {
+    super(ItemId.SKULL, "Skull", "Wow a decorative skull", Emoji.fromUnicode("💀"));
+  }
 
-	@Override
-	public boolean use(SlashCommandInteractionEvent event) {
-		return false;
-	}
+  @Override
+  public boolean use(SlashCommandInteractionEvent event) {
+    return false;
+  }
 }

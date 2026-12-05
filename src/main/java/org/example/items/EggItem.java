@@ -5,13 +5,16 @@ import net.dv8tion.jda.api.events.interaction.command.SlashCommandInteractionEve
 import org.example.types.ItemId;
 
 public class EggItem extends Item {
-	public EggItem() {
-		super(ItemId.EGG, "Egg", "it has an odd sparkle..", Emoji.fromUnicode("🥚"));
-	}
+  public EggItem() {
+    super(ItemId.EGG, "Egg", "it has an odd sparkle..", Emoji.fromUnicode("🥚"));
+  }
 
-	@Override
-	public boolean use(SlashCommandInteractionEvent event) {
-		event.reply("**The egg reflects the light of the sun. Try `/hatch`ing it?**").setEphemeral(true).queue();
-		return false;
-	}
+  @Override
+  public boolean use(SlashCommandInteractionEvent event) {
+    event
+        .reply("**The egg reflects the light of the sun. Try `/hatch`ing it?**")
+        .setEphemeral(true)
+        .queue();
+    return false;
+  }
 }

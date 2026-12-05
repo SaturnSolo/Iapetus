@@ -1,266 +1,243 @@
 package org.example.database;
 
-import net.dv8tion.jda.api.entities.Guild;
-import net.dv8tion.jda.api.entities.channel.Channel;
-import org.example.structures.Inventory;
-import org.example.types.ItemId;
-import org.example.types.UserId;
-
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
-import java.time.LocalDate;
 import java.util.*;
+import org.example.structures.Inventory;
+import org.example.types.ItemId;
+
 @SuppressWarnings("SqlNoDataSourceInspection")
 public class Database {
 
-	// Inventory + items
-	public static Inventory getUserInventory(UserId userId) {
-		Map<ItemId, Integer> items = new EnumMap<>(ItemId.class);
-		try (final Connection connection = SQLiteDataSource.getConnection();
-				final PreparedStatement ps = connection.prepareStatement(
-						"SELECT item_name, COUNT(*) AS item_count FROM inventory WHERE user_id = ? GROUP BY item_name")) {
-			ps.setString(1, userId.value());
-			try (final ResultSet rs = ps.executeQuery()) {
-				while (rs.next()) {
-					try {
-						items.put(ItemId.valueOf(rs.getString("item_name").toUpperCase()), rs.getInt("item_count"));
-					} catch (IllegalArgumentException ignored) {}
-				}
-			}
-		} catch (SQLException e) {
-			e.printStackTrace();
-		}
-		return new Inventory(items);
-	}
+  // Inventory + items
+  public static Inventory getUserInventory(long userId) {
+    Map<ItemId, Integer> items = new EnumMap<>(ItemId.class);
+    try (final Connection connection = SQLiteDataSource.getConnection();
+        final PreparedStatement ps =
+            connection.prepareStatement(
+                "SELECT itemId, COUNT(*) AS itemCount FROM inventory WHERE userId = ? GROUP BY itemId")) {
 
-	public static boolean hasItem(String userId, String id, int amount) {
-		try (final Connection connection = SQLiteDataSource.getConnection();
-				final PreparedStatement ps = connection
-						.prepareStatement("SELECT COUNT(*) FROM inventory WHERE user_id = ? AND item_name = ?")) {
-			ps.setString(1, userId);
-			ps.setString(2, id);
+      ps.setLong(1, userId);
+      try (final ResultSet rs = ps.executeQuery()) {
+        while (rs.next()) {
+          try {
+            items.put(ItemId.valueOf(rs.getString("itemId").toUpperCase()), rs.getInt("itemCount"));
+          } catch (IllegalArgumentException ignored) {
+          }
+        }
+      }
+    } catch (SQLException ignored) {
+    }
+    return new Inventory(items);
+  }
 
-			try (final ResultSet rs = ps.executeQuery()) {
-				if (rs.next()) {
-					int count = rs.getInt(1);
-					return count >= amount;
-				}
-			}
-		} catch (SQLException e) {
-			e.printStackTrace();
-		}
-		return false;
-	}
+  public static boolean hasItem(long userId, String id, int amount) {
+    try (final Connection connection = SQLiteDataSource.getConnection();
+        final PreparedStatement ps =
+            connection.prepareStatement(
+                "SELECT COUNT(*) FROM inventory WHERE userId = ? AND itemId = ?")) {
+      ps.setLong(1, userId);
+      ps.setString(2, id);
 
-	public static void giveItem(String userId, String id) {
-		try (final Connection connection = SQLiteDataSource.getConnection();
-				final PreparedStatement ps = connection
-						.prepareStatement("INSERT INTO inventory (user_id, item_name) VALUES (?, ?)")) {
-			ps.setString(1, userId);
-			ps.setString(2, id);
-			ps.executeUpdate();
-		} catch (SQLException e) {
-			e.printStackTrace();
-		}
-	}
+      try (final ResultSet rs = ps.executeQuery()) {
+        if (rs.next()) {
+          int count = rs.getInt(1);
+          return count >= amount;
+        }
+      }
+    } catch (SQLException ignored) {
+    }
+    return false;
+  }
 
-	public static void takeItem(String userId, String id) {
-		try (final Connection connection = SQLiteDataSource.getConnection();
-				final PreparedStatement ps = connection.prepareStatement(
-						"DELETE FROM inventory WHERE rowid = ( SELECT rowid from inventory where user_id = ? AND item_name = ? LIMIT 1 )")) {
-			ps.setString(1, userId);
-			ps.setString(2, id);
-			ps.executeUpdate();
-		} catch (SQLException e) {
-			e.printStackTrace();
-		}
-	}
+  public static void giveItem(long userId, String id) {
+    try (final Connection connection = SQLiteDataSource.getConnection();
+        final PreparedStatement ps =
+            connection.prepareStatement("INSERT INTO inventory (userId, itemId) VALUES (?, ?)")) {
+      ps.setLong(1, userId);
+      ps.setString(2, id);
+      ps.executeUpdate();
+    } catch (SQLException ignored) {
+    }
+  }
 
-	// Pets
-	public static List<String> getHatchedPets(String userId) {
-		List<String> petList = new ArrayList<>();
+  public static void takeItem(long userId, String id) {
+    try (final Connection connection = SQLiteDataSource.getConnection();
+        final PreparedStatement ps =
+            connection.prepareStatement(
+                "DELETE FROM inventory WHERE rowid = ( SELECT rowid from inventory where userId = ? AND itemId = ? LIMIT 1 )")) {
+      ps.setLong(1, userId);
+      ps.setString(2, id);
+      ps.executeUpdate();
+    } catch (SQLException ignored) {
+    }
+  }
 
-		try (Connection connection = SQLiteDataSource.getConnection();
-				PreparedStatement ps = connection.prepareStatement("SELECT pet FROM hatch_log WHERE user_id = ?")) {
-			ps.setString(1, userId);
+  // Pets
+  public static List<String> getHatchedPets(long userId) {
+    List<String> petList = new ArrayList<>();
 
-			try (ResultSet rs = ps.executeQuery()) {
-				while (rs.next()) {
-					petList.add(rs.getString("pet"));
-				}
-			}
-		} catch (SQLException e) {
-			e.printStackTrace();
-		}
+    try (Connection connection = SQLiteDataSource.getConnection();
+        PreparedStatement ps =
+            connection.prepareStatement("SELECT petName FROM PetLog WHERE userId = ?")) {
+      ps.setLong(1, userId);
 
-		return petList;
-	}
+      try (ResultSet rs = ps.executeQuery()) {
+        while (rs.next()) {
+          petList.add(rs.getString("petName"));
+        }
+      }
+    } catch (SQLException ignored) {
+    }
+    return petList;
+  }
 
-	// Berries
-	public static void giveBerries(String userId, int amount) {
-		try (final Connection connection = SQLiteDataSource.getConnection();
-				final PreparedStatement ps = connection.prepareStatement(
-						"INSERT INTO user_berries (user_id, berry_count) VALUES (?, ?) ON CONFLICT(user_id) DO UPDATE SET berry_count = berry_count + ?")) {
-			ps.setString(1, userId);
-			ps.setInt(2, amount);
-			ps.setInt(3, amount);
-			ps.executeUpdate();
-		} catch (SQLException e) {
-			e.printStackTrace();
-		}
-	}
+  // Berries
+  public static void giveBerries(long userId, int amount) {
+    try (final Connection connection = SQLiteDataSource.getConnection();
+        final PreparedStatement ps =
+            connection.prepareStatement(
+                "INSERT INTO UserInfo (userId, berryCount) VALUES (?1, ?2) ON CONFLICT(userId) DO UPDATE SET berryCount = berryCount + ?2")) {
+      ps.setLong(1, userId);
+      ps.setInt(2, amount);
+      ps.executeUpdate();
+    } catch (SQLException ignored) {
+    }
+  }
 
-	public static void takeBerries(String userId, int amount) {
-		giveBerries(userId, -amount);
-	}
+  public static void takeBerries(long userId, int amount) {
+    giveBerries(userId, -amount);
+  }
 
-	public static int getBerryAmount(String userId) {
-		try (final Connection connection = SQLiteDataSource.getConnection();
-				final PreparedStatement ps = connection
-						.prepareStatement("SELECT berry_count FROM user_berries WHERE user_id = ?")) {
-			ps.setString(1, userId);
-			try (final ResultSet rs = ps.executeQuery()) {
-				if (rs.next()) {
-					return rs.getInt("berry_count");
-				} else {
-					return 0;
-				}
-			}
-		} catch (SQLException e) {
-			e.printStackTrace();
-			return 0;
-		}
-	}
+  public static int getBerryAmount(long userId) {
+    try (final Connection connection = SQLiteDataSource.getConnection();
+        final PreparedStatement ps =
+            connection.prepareStatement("SELECT berryCount FROM UserInfo WHERE userId = ?")) {
+      ps.setLong(1, userId);
+      try (final ResultSet rs = ps.executeQuery()) {
+        return rs.next() ? rs.getInt("berryCount") : 0;
+      }
+    } catch (SQLException ignored) {
+    }
+    return 0;
+  }
 
-	public static LocalDate getLastClaimDate(String userId) {
-		try (Connection connection = SQLiteDataSource.getConnection();
-				PreparedStatement ps = connection
-						.prepareStatement("SELECT last_claim FROM daily_claims WHERE user_id = ?")) {
-			ps.setString(1, userId);
-			try (ResultSet rs = ps.executeQuery()) {
-				if (rs.next()) {
-					return LocalDate.ofEpochDay(rs.getLong("last_claim"));
-				}
-			}
-		} catch (SQLException e) {
-			e.printStackTrace();
-		}
-		return null;
-	}
+  public static long getLastClaimTime(long userId) {
+    try (Connection connection = SQLiteDataSource.getConnection();
+        PreparedStatement ps =
+            connection.prepareStatement("SELECT lastClaimTime FROM UserInfo WHERE userId = ?")) {
+      ps.setLong(1, userId);
+      try (ResultSet rs = ps.executeQuery()) {
+        return rs.next() ? rs.getLong("lastClaimTime") : 0;
+      }
+    } catch (SQLException ignored) {
+    }
 
-	public static void updateLastClaimDate(String userId, LocalDate currentDate) {
-		try (Connection connection = SQLiteDataSource.getConnection();
-				PreparedStatement ps = connection
-						.prepareStatement("INSERT INTO daily_claims (user_id, last_claim) VALUES (?, ?) "
-								+ "ON CONFLICT(user_id) DO UPDATE SET last_claim = ?")) {
-			ps.setString(1, userId);
-			ps.setLong(2, currentDate.toEpochDay()); // Store the date as epoch day
-			ps.setLong(3, currentDate.toEpochDay());
-			ps.executeUpdate();
-		} catch (SQLException e) {
-			e.printStackTrace();
-		}
-	}
+    return 0;
+  }
 
-	public static Map<Long, Integer> getTopNBerryHolders(long guildId, int n) {
-		Map<Long, Integer> result = new LinkedHashMap<>();
-		try (Connection conn = SQLiteDataSource.getConnection();
-				PreparedStatement ps = conn.prepareStatement(
-						"SELECT ub.user_id, ub.berry_count FROM user_berries ub "
-								+ "JOIN user_guilds ug ON ub.user_id = ug.user_id "
-								+ "WHERE ug.guild_id = ? ORDER BY ub.berry_count DESC LIMIT ?")) {
-			ps.setLong(1, guildId);
-			ps.setInt(2, n);
-			try (ResultSet rs = ps.executeQuery()) {
-				while (rs.next())
-					result.put(Long.parseLong(rs.getString("user_id")), rs.getInt("berry_count"));
-			}
-		} catch (SQLException e) {
-			e.printStackTrace();
-		}
-		return result;
-	}
+  public static void updateLastClaimDate(long userId) {
+    try (Connection connection = SQLiteDataSource.getConnection();
+        PreparedStatement ps =
+            connection.prepareStatement(
+                "INSERT INTO UserInfo (userId, lastClaimTime) VALUES (?1, unixepoch()) ON CONFLICT(userId) DO UPDATE SET lastClaimTime = unixepoch()")) {
+      ps.setLong(1, userId);
+      ps.executeUpdate();
+    } catch (SQLException ignored) {
+    }
+  }
 
-	// Ignored channels
-	public static void addIgnoredChannel(Guild guild, Channel channel) {
-		try (Connection connection = SQLiteDataSource.getConnection();
-				PreparedStatement ps = connection
-						.prepareStatement("INSERT INTO ignored_channels (guild_id, channel_id) VALUES (?, ?)")) {
-			ps.setString(1, guild.getId());
-			ps.setString(2, channel.getId());
-			ps.executeUpdate();
-		} catch (SQLException e) {
-			e.printStackTrace();
-		}
-	}
+  public static Map<Long, Integer> getTopNBerryHolders(long guildId, int n) {
+    Map<Long, Integer> result = new LinkedHashMap<>();
+    try (Connection conn = SQLiteDataSource.getConnection();
+        PreparedStatement ps =
+            conn.prepareStatement(
+                "SELECT ui.userId, ui.berryCount FROM UserInfo ui "
+                    + "JOIN UserGuilds ug ON ui.userId = ug.userId "
+                    + "WHERE ug.guildId = ? ORDER BY ui.berryCount DESC LIMIT ?")) {
+      ps.setLong(1, guildId);
+      ps.setInt(2, n);
+      try (ResultSet rs = ps.executeQuery()) {
+        while (rs.next()) result.put(rs.getLong("userId"), rs.getInt("berryCount"));
+      }
+    } catch (SQLException ignored) {
+    }
+    return result;
+  }
 
-	public static int removeIgnoredChannel(Guild guild, Channel channel) {
-		try (Connection connection = SQLiteDataSource.getConnection();
-				PreparedStatement ps = connection
-						.prepareStatement("DELETE FROM ignored_channels WHERE guild_id = ? AND channel_id = ?")) {
-			ps.setString(1, guild.getId());
-			ps.setString(2, channel.getId());
-			return ps.executeUpdate();
-		} catch (SQLException e) {
-			e.printStackTrace();
-			return -1;
-		}
-	}
+  // Ignored channels
+  public static void addIgnoredChannel(long guildId, long channelId) {
+    try (Connection connection = SQLiteDataSource.getConnection();
+        PreparedStatement ps =
+            connection.prepareStatement(
+                "INSERT INTO IgnoredChannels (guildId, channelId) VALUES (?, ?)")) {
+      ps.setLong(1, guildId);
+      ps.setLong(2, channelId);
+      ps.executeUpdate();
+    } catch (SQLException ignored) {
+    }
+  }
 
-	public static List<Long> getIgnoredChannels(Guild guild) {
-		List<Long> channels = new ArrayList<>();
-		try (Connection connection = SQLiteDataSource.getConnection();
-				PreparedStatement ps = connection
-						.prepareStatement("SELECT channel_id FROM ignored_channels WHERE guild_id = ?");) {
-			ps.setString(1, guild.getId());
-			try (ResultSet rs = ps.executeQuery()) {
-				while (rs.next()) {
-					channels.add(Long.parseLong(rs.getString("channel_id")));
-				}
-			}
-		} catch (SQLException e) {
-			e.printStackTrace();
-		}
-		return channels;
-	}
+  public static void removeIgnoredChannel(long guildId, long channelId) {
+    try (Connection connection = SQLiteDataSource.getConnection();
+        PreparedStatement ps =
+            connection.prepareStatement(
+                "DELETE FROM IgnoredChannels WHERE guildId = ? AND channelId = ?")) {
+      ps.setLong(1, guildId);
+      ps.setLong(2, channelId);
+    } catch (SQLException ignored) {
+    }
+  }
 
-	// Logging
-	public static void logUserGuild(String userId, String guildId) {
-		String query = "INSERT OR IGNORE INTO user_guilds (user_id, guild_id) VALUES (?, ?)";
+  public static List<Long> getIgnoredChannels(long guildId) {
+    List<Long> channels = new ArrayList<>();
+    try (Connection connection = SQLiteDataSource.getConnection();
+        PreparedStatement ps =
+            connection.prepareStatement(
+                "SELECT channelId FROM IgnoredChannels WHERE guildId = ?")) {
+      ps.setLong(1, guildId);
+      try (ResultSet rs = ps.executeQuery()) {
+        while (rs.next()) channels.add(Long.parseLong(rs.getString("channel_id")));
+      }
+    } catch (SQLException ignored) {
+    }
+    return channels;
+  }
 
-		try (Connection connection = SQLiteDataSource.getConnection();
-				PreparedStatement ps = connection.prepareStatement(query)) {
-			ps.setString(1, userId);
-			ps.setString(2, guildId);
-			ps.executeUpdate();
-		} catch (SQLException e) {
-			e.printStackTrace();
-		}
-	}
+  // Logging
+  public static void logUserGuild(long userId, long guildId) {
+    try (Connection connection = SQLiteDataSource.getConnection();
+        PreparedStatement ps =
+            connection.prepareStatement(
+                "INSERT OR IGNORE INTO UserGuilds (userId, guildId) VALUES (?, ?)")) {
+      ps.setLong(1, userId);
+      ps.setLong(2, guildId);
+      ps.executeUpdate();
+    } catch (SQLException ignored) {
+    }
+  }
 
-	public static void logLootInDatabase(String userId, String loot) {
-		try (Connection connection = SQLiteDataSource.getConnection();
-				PreparedStatement ps = connection
-						.prepareStatement("INSERT INTO key_log (user_id, loot) VALUES (?, ?)")) {
-			ps.setString(1, userId);
-			ps.setString(2, loot);
-			ps.executeUpdate();
-		} catch (SQLException e) {
-			e.printStackTrace();
-		}
-	}
+  public static void logLootInDatabase(long userId, String loot) {
+    try (Connection connection = SQLiteDataSource.getConnection();
+        PreparedStatement ps =
+            connection.prepareStatement("INSERT INTO LootLog (userId, loot) VALUES (?, ?)")) {
+      ps.setLong(1, userId);
+      ps.setString(2, loot);
+      ps.executeUpdate();
+    } catch (SQLException ignored) {
+    }
+  }
 
-	public static void logHatchInDatabase(String userId, String pet) {
-		try (Connection connection = SQLiteDataSource.getConnection();
-				PreparedStatement ps = connection
-						.prepareStatement("INSERT INTO hatch_log (user_id, pet) VALUES (?, ?)")) {
-			ps.setString(1, userId);
-			ps.setString(2, pet);
-			ps.executeUpdate();
-		} catch (SQLException e) {
-			e.printStackTrace();
-		}
-	}
+  public static void logHatchInDatabase(long userId, String pet) {
+    try (Connection connection = SQLiteDataSource.getConnection();
+        PreparedStatement ps =
+            connection.prepareStatement("INSERT INTO PetLog (userId, petName) VALUES (?, ?)")) {
+      ps.setLong(1, userId);
+      ps.setString(2, pet);
+      ps.executeUpdate();
+    } catch (SQLException ignored) {
+    }
+  }
 }

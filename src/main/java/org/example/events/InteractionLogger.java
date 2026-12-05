@@ -6,15 +6,15 @@ import net.dv8tion.jda.api.hooks.ListenerAdapter;
 import org.example.database.Database;
 
 public class InteractionLogger extends ListenerAdapter {
-	@Override
-	public void onSlashCommandInteraction(SlashCommandInteractionEvent event) {
-		if (event.getGuild() == null) return;
-		Database.logUserGuild(event.getUser().getId(), event.getGuild().getId());
-	}
+  @Override
+  public void onSlashCommandInteraction(SlashCommandInteractionEvent event) {
+    if (event.getGuild() == null) return;
+    Database.logUserGuild(event.getUser().getIdLong(), event.getGuild().getIdLong());
+  }
 
-	@Override
-	public void onButtonInteraction(ButtonInteractionEvent event) {
-		if (event.getGuild() == null) return;
-		Database.logUserGuild(event.getUser().getId(), event.getGuild().getId());
-	}
+  @Override
+  public void onButtonInteraction(ButtonInteractionEvent event) {
+    if (event.getGuild() == null) return;
+    Database.logUserGuild(event.getUser().getIdLong(), event.getGuild().getIdLong());
+  }
 }
